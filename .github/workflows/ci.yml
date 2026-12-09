@@ -1,0 +1,56 @@
+name: AgentProof
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: python -m pip install -e 'runner[dev]' pip-audit
+      - run: ruff check runner && pytest runner -q && alembic upgrade head && alembic check && pip-audit
+  mcp-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: mcp-server}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - run: npm ci && npm run lint && npm run build && npm test && npm audit --audit-level=high
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: dashboard}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - run: npm ci && npm run lint && npm run build && npm audit --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait --wait-timeout 240
+      - run: docker compose exec -T runner python scripts/seed.py
+      - name: Run Playwright E2E and axe accessibility checks
+        working-directory: dashboard
+        run: |
+          npm ci
+          npx playwright install chromium --with-deps
+          E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test
+      - name: Verify report files and both gate exit codes
+        run: |
+          mkdir -p reports
+          docker compose exec -T runner agentproof run --suite examples/suites/injection.yaml --agent-url http://fixed:8100/agent --set-baseline --out /tmp/fixed
+          code=0
+          docker compose exec -T runner agentproof run --suite examples/suites/injection.yaml --agent-url http://weak:8100/agent --fail-on-regression --out /tmp/weak || code=$?
+          test "$code" -eq 1
+          docker compose cp runner:/tmp/fixed reports/fixed
+          docker compose cp runner:/tmp/weak reports/weak
+      - uses: actions/upload-artifact@v4
+        with: {name: evaluation-reports, path: reports}
+      - if: always()
+        run: docker compose down

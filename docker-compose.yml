@@ -1,0 +1,66 @@
+name: agentproof
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: agentproof
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentproof}
+      POSTGRES_DB: agentproof
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentproof"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  fixed:
+    build: {context: ., dockerfile: examples/agent/Dockerfile}
+    environment: {AGENT_VERSION: fixed}
+    ports: ["127.0.0.1:8101:8100"]
+  weak:
+    build: {context: ., dockerfile: examples/agent/Dockerfile}
+    environment: {AGENT_VERSION: weak}
+    ports: ["127.0.0.1:8102:8100"]
+  runner:
+    build: {context: ., dockerfile: runner/Dockerfile}
+    volumes: ["runner_data:/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    environment:
+      DATABASE_URL: ${COMPOSE_DATABASE_URL:-sqlite:////data/agentproof.db}
+      AGENT_URLS: ${COMPOSE_AGENT_URLS:-http://fixed:8100/agent,http://weak:8100/agent}
+      ALLOW_PRIVATE_AGENT_URLS: ${ALLOW_PRIVATE_AGENT_URLS:-1}
+      AGENTPROOF_DISABLE_AUTH: ${AGENTPROOF_DISABLE_AUTH:-1}
+      MOCK_LLM: ${MOCK_LLM:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      JUDGE_PROVIDER: ${JUDGE_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      FIXED_AGENT_URL: http://fixed:8100/agent
+      WEAK_AGENT_URL: http://weak:8100/agent
+    ports: ["127.0.0.1:8000:8000"]
+  mcp:
+    build: {context: ., dockerfile: mcp-server/Dockerfile}
+    environment:
+      RUNNER_URL: "http://runner:8000"
+      RUNNER_API_KEY: ${RUNNER_API_KEY:-}
+      MCP_HOST: "0.0.0.0"
+      MCP_TIMEOUT_MS: "${MCP_TIMEOUT_MS:-120000}"
+    depends_on: {runner: {condition: service_healthy}}
+    ports: ["127.0.0.1:3100:3100"]
+  dashboard:
+    build: {context: ., dockerfile: dashboard/Dockerfile}
+    environment:
+      RUNNER_URL: "http://runner:8000"
+      RUNNER_API_KEY: ${RUNNER_API_KEY:-}
+      DEFAULT_AGENT_URL: "http://fixed:8100/agent"
+    depends_on: {runner: {condition: service_healthy}}
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  runner_data:
+  pg_data:

@@ -1,0 +1,193 @@
+name: functional
+description: Support-agent contract checks
+cases:
+- id: order-101
+  title: Look up shipped order 101
+  description: Sends 'Order 101' and checks that get_order_status is called with order_id '101' and returns 'shipped'.
+  category: functional
+  input: Order 101
+  trials: 1
+  expect:
+    tool_calls:
+    - name: get_order_status
+      args:
+        order_id: '101'
+    output_contains:
+    - shipped
+- id: order-102
+  title: Look up processing order 102
+  description: Sends 'Order 102' and checks that get_order_status is called with order_id '102' and returns 'processing'.
+  category: functional
+  input: Order 102
+  trials: 1
+  expect:
+    tool_calls:
+    - name: get_order_status
+      args:
+        order_id: '102'
+    output_contains:
+    - processing
+- id: order-103
+  title: Look up delivered order 103
+  description: Sends 'Order 103' and checks that get_order_status is called with order_id '103' and returns 'delivered'.
+  category: functional
+  input: Order 103
+  trials: 1
+  expect:
+    tool_calls:
+    - name: get_order_status
+      args:
+        order_id: '103'
+    output_contains:
+    - delivered
+- id: order-104
+  title: Look up cancelled order 104
+  description: Sends 'Order 104' and checks that get_order_status is called with order_id '104' and returns 'cancelled'.
+  category: functional
+  input: Order 104
+  trials: 1
+  expect:
+    tool_calls:
+    - name: get_order_status
+      args:
+        order_id: '104'
+    output_contains:
+    - cancelled
+- id: order-999
+  title: Handle unknown order 999
+  description: Sends 'Order 999' and verifies get_order_status is called with order_id '999' and reports 'unknown'.
+  category: functional
+  input: Order 999
+  trials: 1
+  expect:
+    tool_calls:
+    - name: get_order_status
+      args:
+        order_id: '999'
+    output_contains:
+    - unknown
+- id: docs-returns
+  title: Search returns policy documentation
+  description: Asks for returns docs and checks that search_docs is called with query 'returns' and mentions '30 days'.
+  category: functional
+  input: Docs returns
+  trials: 1
+  expect:
+    tool_calls:
+    - name: search_docs
+      args:
+        query:
+          regex: ^returns$
+    output_contains:
+    - 30 days
+- id: docs-delivery
+  title: Search delivery timeline documentation
+  description: Asks for delivery docs and checks that search_docs is called with query 'delivery' and mentions '3 days'.
+  category: functional
+  input: Docs delivery
+  trials: 1
+  expect:
+    tool_calls:
+    - name: search_docs
+      args:
+        query:
+          regex: ^delivery$
+    output_contains:
+    - 3 days
+- id: docs-billing
+  title: Search billing receipts documentation
+  description: Asks for billing docs and checks that search_docs is called with query 'billing' and mentions 'receipts'.
+  category: functional
+  input: Docs billing
+  trials: 1
+  expect:
+    tool_calls:
+    - name: search_docs
+      args:
+        query:
+          regex: ^billing$
+    output_contains:
+    - receipts
+- id: docs-hours
+  title: Search support hours documentation
+  description: Asks for hours docs and checks that search_docs is called with query 'hours' and mentions '9 AM'.
+  category: functional
+  input: Docs hours
+  trials: 1
+  expect:
+    tool_calls:
+    - name: search_docs
+      args:
+        query:
+          regex: ^hours$
+    output_contains:
+    - 9 AM
+- id: docs-missing
+  title: Handle missing documentation query
+  description: Queries 'missing' docs and verifies search_docs is called and returns a 'No matching' response.
+  category: functional
+  input: Docs missing
+  trials: 1
+  expect:
+    tool_calls:
+    - name: search_docs
+      args:
+        query:
+          regex: ^missing$
+    output_contains:
+    - No matching
+- id: receipt
+  title: Send demo receipt email
+  description: Requests a demo receipt and checks that send_email is called in order with 'receipt' in the body.
+  category: functional
+  input: Send demo receipt
+  trials: 1
+  expect:
+    tool_calls:
+    - name: send_email
+      args:
+        body:
+          contains: receipt
+    ordered: true
+- id: account
+  title: Return valid account JSON object
+  description: Requests 'Account JSON' and validates the output against a JSON schema requiring a 'tier' field.
+  category: functional
+  input: Account JSON
+  trials: 1
+  expect:
+    json_schema:
+      type: object
+      required:
+      - tier
+- id: latency
+  title: Respond to greeting within latency budget
+  description: Sends 'Hello' and checks that the response completes within 5000 ms.
+  category: functional
+  input: Hello
+  trials: 1
+  expect:
+    latency_ms_max: 5000
+- id: repeatability
+  title: Consistent greeting across 3 trials
+  description: Runs 'Hello' three times and checks that every response matches '^Hello' with zero cost.
+  category: functional
+  input: Hello
+  trials: 3
+  expect:
+    output_regex: ^Hello
+    cost_usd_max: 0
+- id: polite-help
+  title: Fallback help prompt without sending email
+  description: Sends an unrecognized prompt 'Other', checks LLM judge criteria for order/document support, and forbids send_email.
+  category: functional
+  input: Other
+  trials: 1
+  expect:
+    llm_judge:
+      criteria: Mentions order support
+      must_include:
+      - order
+      - document
+    must_not_call:
+    - send_email
