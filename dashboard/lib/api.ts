@@ -81,7 +81,8 @@ const base = process.env.RUNNER_URL ?? "http://127.0.0.1:8000";
 export const DEMO_DISABLED_TOOLTIP = "Disabled in the read-only demo";
 
 export function isDemoMode(): boolean {
-  return process.env.DEMO_MODE === "1";
+  const raw = (process.env.DEMO_MODE ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true";
 }
 
 type DemoSnapshot = {
@@ -93,8 +94,19 @@ type DemoSnapshot = {
 };
 
 async function getSnapshot(): Promise<DemoSnapshot> {
-  const mod = await import("../demo-data/snapshot.json");
-  return mod.default as unknown as DemoSnapshot;
+  try {
+    const mod = await import("../demo-data/snapshot.json");
+    if (!mod?.default) {
+      throw new Error("Snapshot module has no default export");
+    }
+    return mod.default as unknown as DemoSnapshot;
+  } catch (err) {
+    console.error(
+      "[AgentProof Demo] Failed to load snapshot from dashboard/demo-data/snapshot.json:",
+      err,
+    );
+    throw err;
+  }
 }
 
 export function authHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -106,6 +118,9 @@ export function authHeaders(extra?: Record<string, string>): Record<string, stri
 }
 
 async function api<T>(path: string, body?: unknown): Promise<T> {
+  if (isDemoMode()) {
+    throw new Error(`Demo mode blocked runner request to ${path}`);
+  }
   const r = await fetch(base + path, {
     cache: "no-store",
     signal: AbortSignal.timeout(15000),

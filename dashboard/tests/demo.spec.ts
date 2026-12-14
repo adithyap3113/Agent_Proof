@@ -3,8 +3,8 @@ import { expect, test } from "@playwright/test";
 
 test.describe("AgentProof Read-Only Demo Mode", () => {
   test.skip(
-    process.env.DEMO_MODE !== "1",
-    "Run demo.spec.ts only when DEMO_MODE=1",
+    process.env.DEMO_MODE !== "1" && process.env.DEMO_MODE !== "true",
+    "Run demo.spec.ts only when DEMO_MODE=1 or DEMO_MODE=true",
   );
 
   test("all pages load recorded data with banner, no runner requests, and disabled writes", async ({

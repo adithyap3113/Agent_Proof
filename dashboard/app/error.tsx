@@ -9,12 +9,19 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <ErrorState
-      title="Unable to load this view"
-      description={
-        error?.message || "Check the runner connection and the selected run IDs."
-      }
-      onRetry={reset}
-    />
+    <div className="grid gap-2">
+      <ErrorState
+        title="Unable to load this view"
+        description={
+          error?.message || "Check the runner connection and the selected run IDs."
+        }
+        onRetry={reset}
+      />
+      {error?.digest && (
+        <p className="text-center font-mono text-[11px] text-[var(--fg-muted)] m-0">
+          Digest: {error.digest}
+        </p>
+      )}
+    </div>
   );
 }
