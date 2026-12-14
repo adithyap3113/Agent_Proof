@@ -28,7 +28,7 @@ import {
   TableRow,
   type EvalStatus,
 } from "../components/ui";
-import { pct, runs, start, suites, type Run } from "../lib/api";
+import { DEMO_DISABLED_TOOLTIP, isDemoMode, pct, runs, start, suites, type Run } from "../lib/api";
 
 function runBadgeStatus(r: Run): EvalStatus {
   if (r.status === "running") return "running";
@@ -40,6 +40,7 @@ function runBadgeStatus(r: Run): EvalStatus {
 }
 
 export default async function Home() {
+  const demoMode = isDemoMode();
   const [ss, rr] = await Promise.all([
     suites(),
     runs(new URLSearchParams({ limit: "10" })),
@@ -48,6 +49,9 @@ export default async function Home() {
 
   async function launch(form: FormData) {
     "use server";
+    if (isDemoMode()) {
+      throw new Error(DEMO_DISABLED_TOOLTIP);
+    }
     const t = String(form.get("trials") ?? "");
     const row = await start(
       Number(form.get("suite")),
@@ -308,8 +312,11 @@ export default async function Home() {
                     required
                     name="url"
                     defaultValue={
-                      process.env.DEFAULT_AGENT_URL ?? "http://127.0.0.1:8101/agent"
+                      demoMode
+                        ? "demo-agent (fixed)"
+                        : (process.env.DEFAULT_AGENT_URL ?? "http://127.0.0.1:8101/agent")
                     }
+                    disabled={demoMode}
                     className="h-9 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-sm text-[var(--fg-primary)]"
                   />
                 </label>
@@ -326,7 +333,9 @@ export default async function Home() {
                 </label>
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-solid)] px-4 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer border-0"
+                  disabled={demoMode}
+                  title={demoMode ? DEMO_DISABLED_TOOLTIP : undefined}
+                  className="inline-flex h-9 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-solid)] px-4 text-sm font-medium text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer border-0 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Start run
                 </button>

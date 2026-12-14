@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authHeaders, runnerBase, type Run, type Trial } from "../../../../../lib/api";
+import { authHeaders, isDemoMode, run, runnerBase, trials, type Run, type Trial } from "../../../../../lib/api";
 
 function escapeHtml(s: string) {
   return s
@@ -69,6 +69,41 @@ export async function GET(
   const format = req.nextUrl.searchParams.get("format") ?? "json";
   const runnerFmt = format === "markdown" ? "markdown" : "json";
   try {
+    if (isDemoMode()) {
+      const runRow = await run(Number(id));
+      const results = await trials(Number(id));
+      if (format === "markdown") {
+        const m = runRow.metrics_json ?? {};
+        const lines = [
+          `# AgentProof run ${runRow.id}`,
+          `Status: ${runRow.status}`,
+          `Pass rate: ${m.pass_rate !== undefined ? (m.pass_rate * 100).toFixed(1) + "%" : "—"}`,
+          `Gate: ${m.gate_passed ? "PASS" : "FAIL"}`,
+          ...results.map((r) => `- ${r.case_id} / trial ${r.trial}: ${r.passed ? "PASS" : "FAIL"}`),
+        ];
+        return new NextResponse(lines.join("\n\n") + "\n", {
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            "Content-Disposition": `attachment; filename="agentproof-run-${id}.md"`,
+          },
+        });
+      }
+      const data = { run: runRow, results };
+      if (format === "html") {
+        return new NextResponse(renderHtmlReport(data), {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Content-Disposition": `attachment; filename="agentproof-run-${id}.html"`,
+          },
+        });
+      }
+      return new NextResponse(JSON.stringify(data, null, 2), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="agentproof-run-${id}.json"`,
+        },
+      });
+    }
     const res = await fetch(`${runnerBase()}/runs/${id}/report?format=${runnerFmt}`, {
       cache: "no-store",
       headers: authHeaders(),

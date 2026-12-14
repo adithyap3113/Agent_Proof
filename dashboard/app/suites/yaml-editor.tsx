@@ -58,9 +58,11 @@ function validateSuiteYaml(text: string): string | null {
 export function YamlEditor({
   initialYaml,
   title = "YAML Suite Editor",
+  demoMode = false,
 }: {
   initialYaml: string;
   title?: string;
+  demoMode?: boolean;
 }) {
   const { theme } = useTheme();
   const { push } = useToast();
@@ -122,7 +124,8 @@ export function YamlEditor({
         </div>
         <Button
           size="sm"
-          disabled={Boolean(validationError) || saving}
+          disabled={demoMode || Boolean(validationError) || saving}
+          title={demoMode ? "Disabled in the read-only demo" : undefined}
           onClick={onSave}
         >
           <Save className="h-3.5 w-3.5" aria-hidden="true" />

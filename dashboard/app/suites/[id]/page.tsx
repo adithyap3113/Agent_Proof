@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "../../../components/shell/page-header";
 import { Skeleton } from "../../../components/ui";
-import { suite } from "../../../lib/api";
+import { isDemoMode, suite } from "../../../lib/api";
 
 const YamlEditor = dynamic(
   () => import("../yaml-editor").then((m) => m.YamlEditor),
@@ -33,7 +33,7 @@ export default async function SuiteDetailPage({
           </Link>
         }
       />
-      <YamlEditor initialYaml={s.yaml_text} title={`Editing ${s.name}`} />
+      <YamlEditor initialYaml={s.yaml_text} title={`Editing ${s.name}`} demoMode={isDemoMode()} />
     </div>
   );
 }

@@ -40,6 +40,7 @@ function hasValidBasicYaml(text: string): string | null {
 export function YamlEditorClient(props: {
   initialYaml: string;
   title?: string;
+  demoMode?: boolean;
 }) {
   const router = useRouter();
   const [opened, setOpened] = React.useState(false);
@@ -105,7 +106,8 @@ export function YamlEditorClient(props: {
           <Button
             size="sm"
             variant="primary"
-            disabled={Boolean(validationError) || saving}
+            disabled={props.demoMode || Boolean(validationError) || saving}
+            title={props.demoMode ? "Disabled in the read-only demo" : undefined}
             onClick={onSave}
           >
             <Save className="h-3.5 w-3.5" />

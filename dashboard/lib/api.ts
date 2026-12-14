@@ -78,6 +78,25 @@ export type Trial = {
 
 const base = process.env.RUNNER_URL ?? "http://127.0.0.1:8000";
 
+export const DEMO_DISABLED_TOOLTIP = "Disabled in the read-only demo";
+
+export function isDemoMode(): boolean {
+  return process.env.DEMO_MODE === "1";
+}
+
+type DemoSnapshot = {
+  suites: Suite[];
+  runs: Run[];
+  results_by_run: Record<string, Trial[]>;
+  comparisons: Record<string, Comparison>;
+  analytics: unknown[];
+};
+
+async function getSnapshot(): Promise<DemoSnapshot> {
+  const mod = await import("../demo-data/snapshot.json");
+  return mod.default as unknown as DemoSnapshot;
+}
+
 export function authHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = { ...extra };
   if (process.env.RUNNER_API_KEY) {
@@ -106,20 +125,84 @@ export type ApiKeyView = {
   revoked_at: string | null;
 };
 
-export const runnerBase = () => base;
-export const health = () => api<{ status: string }>("/health");
-export const keys = () => api<ApiKeyView[]>("/keys");
-export const suites = () => api<Suite[]>("/suites");
-export const suite = (id: number) => api<Suite>(`/suites/${id}`);
-export const runs = (params = new URLSearchParams()) =>
-  api<Run[]>("/runs?" + params);
-export const run = (id: number) => api<Run>("/runs/" + id);
-export const compare = (a: number, b: number) =>
-  api<Comparison>(`/compare?a=${a}&b=${b}`);
-export const start = (suite_id: number, agent_url: string, trials?: number) =>
-  api<Run>("/runs", { suite_id, agent_url, trials });
+export const runnerBase = () => (isDemoMode() ? "demo-snapshot" : base);
+
+export async function health(): Promise<{ status: string }> {
+  if (isDemoMode()) return { status: "ok" };
+  return api<{ status: string }>("/health");
+}
+
+export async function keys(): Promise<ApiKeyView[]> {
+  if (isDemoMode()) return [];
+  return api<ApiKeyView[]>("/keys");
+}
+
+export async function suites(): Promise<Suite[]> {
+  if (isDemoMode()) return (await getSnapshot()).suites;
+  return api<Suite[]>("/suites");
+}
+
+export async function suite(id: number): Promise<Suite> {
+  if (isDemoMode()) {
+    const found = (await getSnapshot()).suites.find((s) => s.id === id);
+    if (!found) throw new Error(`Suite ${id} not found`);
+    return found;
+  }
+  return api<Suite>(`/suites/${id}`);
+}
+
+export async function runs(params = new URLSearchParams()): Promise<Run[]> {
+  if (isDemoMode()) {
+    const snap = await getSnapshot();
+    const suiteId = params.get("suite_id");
+    const status = params.get("status");
+    const offset = Number(params.get("offset") ?? "0") || 0;
+    const limit = Number(params.get("limit") ?? "100") || 100;
+    let filtered = [...snap.runs].sort((a, b) => b.id - a.id);
+    if (suiteId) filtered = filtered.filter((r) => String(r.suite_id) === suiteId);
+    if (status) filtered = filtered.filter((r) => r.status === status);
+    return filtered.slice(offset, offset + limit);
+  }
+  return api<Run[]>("/runs?" + params);
+}
+
+export async function run(id: number): Promise<Run> {
+  if (isDemoMode()) {
+    const found = (await getSnapshot()).runs.find((r) => r.id === id);
+    if (!found) throw new Error(`Run ${id} not found`);
+    return found;
+  }
+  return api<Run>("/runs/" + id);
+}
+
+export async function compare(a: number, b: number): Promise<Comparison> {
+  if (isDemoMode()) {
+    const snap = await getSnapshot();
+    const found = snap.comparisons[`${a}:${b}`];
+    if (!found) throw new Error(`Comparison ${a}:${b} not found`);
+    return found;
+  }
+  return api<Comparison>(`/compare?a=${a}&b=${b}`);
+}
+
+export async function start(suite_id: number, agent_url: string, trials?: number): Promise<Run> {
+  if (isDemoMode()) {
+    throw new Error(DEMO_DISABLED_TOOLTIP);
+  }
+  return api<Run>("/runs", { suite_id, agent_url, trials });
+}
+
+export async function analytics(): Promise<unknown[]> {
+  if (isDemoMode()) return (await getSnapshot()).analytics;
+  return api<unknown[]>("/analytics");
+}
 
 export async function trials(id: number, failed = false) {
+  if (isDemoMode()) {
+    const snap = await getSnapshot();
+    const rows = snap.results_by_run[String(id)] ?? [];
+    return failed ? rows.filter((r) => !r.passed) : rows;
+  }
   const all: Trial[] = [];
   for (;;) {
     const page = await api<Trial[]>(

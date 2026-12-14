@@ -21,10 +21,12 @@ export function SettingsClient({
   runnerUrl,
   runnerHealthy,
   initialKeys,
+  demoMode = false,
 }: {
   runnerUrl: string;
   runnerHealthy: boolean;
   initialKeys: ApiKeyView[];
+  demoMode?: boolean;
 }) {
   const { theme, toggle } = useTheme();
   const { push } = useToast();
@@ -81,13 +83,21 @@ export function SettingsClient({
             <CardTitle>Runner Connection</CardTitle>
             <CardDescription>Server-side evaluation API endpoint</CardDescription>
           </div>
-          <Badge variant={runnerHealthy ? "pass" : "fail"}>
-            {runnerHealthy ? "Connected" : "Unreachable"}
+          <Badge variant={demoMode ? "neutral" : runnerHealthy ? "pass" : "fail"}>
+            {demoMode ? "Demo mode" : runnerHealthy ? "Connected" : "Unreachable"}
           </Badge>
         </CardHeader>
         <CardContent className="p-5 text-sm">
-          <div className="text-xs text-[var(--fg-secondary)]">RUNNER_URL</div>
-          <div className="mt-1 font-mono text-[var(--fg-primary)]">{runnerUrl}</div>
+          {demoMode ? (
+            <div className="text-[var(--fg-primary)]">
+              Read-only demo with recorded data
+            </div>
+          ) : (
+            <>
+              <div className="text-xs text-[var(--fg-secondary)]">RUNNER_URL</div>
+              <div className="mt-1 font-mono text-[var(--fg-primary)]">{runnerUrl}</div>
+            </>
+          )}
         </CardContent>
       </Card>
 
@@ -119,65 +129,90 @@ export function SettingsClient({
           <KeyRound className="h-4 w-4 text-[var(--fg-muted)]" aria-hidden="true" />
         </CardHeader>
         <CardContent className="grid gap-4 p-5">
-          <form onSubmit={onCreate} data-unstyled="true" className="flex gap-2">
-            <Input
-              aria-label="New API key name"
-              placeholder="Key label (e.g. ci-runner)"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <Button type="submit" disabled={busy || !name.trim()}>
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Create</span>
-            </Button>
-          </form>
-
-          {createdSecret && (
-            <div className="grid gap-2">
-              <div className="text-xs font-medium text-[var(--pass-fg)]">
-                Copy this key now — it will not be shown again:
-              </div>
-              <CodeBlock language="secret" code={createdSecret} />
-            </div>
-          )}
-
-          {keyList.length > 0 ? (
-            <ul className="m-0 list-none p-0 grid gap-2">
-              {keyList.map((k) => (
-                <li
-                  key={k.id}
-                  className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
+          {demoMode ? (
+            <div className="grid gap-3">
+              <p className="text-xs text-[var(--fg-secondary)] m-0">
+                Read-only demo with recorded data. Key management is disabled.
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  aria-label="New API key name"
+                  placeholder="Key label (disabled in demo)"
+                  disabled
+                />
+                <Button
+                  type="button"
+                  disabled
+                  title="Disabled in the read-only demo"
                 >
-                  <div>
-                    <span className="font-medium text-[var(--fg-primary)]">
-                      {k.name}
-                    </span>{" "}
-                    <span className="font-mono text-[var(--fg-muted)]">
-                      (••••)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={k.revoked_at ? "fail" : "pass"}>
-                      {k.revoked_at ? "Revoked" : "Active"}
-                    </Badge>
-                    {!k.revoked_at && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Revoke key ${k.name}`}
-                        onClick={() => onRevoke(k.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5 text-[var(--fail-fg)]" aria-hidden="true" />
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Create</span>
+                </Button>
+              </div>
+            </div>
           ) : (
-            <p className="text-xs text-[var(--fg-muted)] m-0">
-              No API keys created yet.
-            </p>
+            <>
+              <form onSubmit={onCreate} data-unstyled="true" className="flex gap-2">
+                <Input
+                  aria-label="New API key name"
+                  placeholder="Key label (e.g. ci-runner)"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <Button type="submit" disabled={busy || !name.trim()}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Create</span>
+                </Button>
+              </form>
+
+              {createdSecret && (
+                <div className="grid gap-2">
+                  <div className="text-xs font-medium text-[var(--pass-fg)]">
+                    Copy this key now — it will not be shown again:
+                  </div>
+                  <CodeBlock language="secret" code={createdSecret} />
+                </div>
+              )}
+
+              {keyList.length > 0 ? (
+                <ul className="m-0 list-none p-0 grid gap-2">
+                  {keyList.map((k) => (
+                    <li
+                      key={k.id}
+                      className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <span className="font-medium text-[var(--fg-primary)]">
+                          {k.name}
+                        </span>{" "}
+                        <span className="font-mono text-[var(--fg-muted)]">
+                          (••••)
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={k.revoked_at ? "fail" : "pass"}>
+                          {k.revoked_at ? "Revoked" : "Active"}
+                        </Badge>
+                        {!k.revoked_at && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Revoke key ${k.name}`}
+                            onClick={() => onRevoke(k.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[var(--fail-fg)]" aria-hidden="true" />
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-[var(--fg-muted)] m-0">
+                  No API keys created yet.
+                </p>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

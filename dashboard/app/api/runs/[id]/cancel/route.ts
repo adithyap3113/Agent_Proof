@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authHeaders, runnerBase } from "../../../../../lib/api";
+import { authHeaders, DEMO_DISABLED_TOOLTIP, isDemoMode, runnerBase } from "../../../../../lib/api";
 
 export async function POST(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> },
 ) {
+  if (isDemoMode()) {
+    return NextResponse.json({ error: DEMO_DISABLED_TOOLTIP }, { status: 403 });
+  }
   const { id } = await context.params;
   try {
     const res = await fetch(`${runnerBase()}/runs/${id}/cancel`, {

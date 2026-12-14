@@ -1,18 +1,21 @@
 import { PageHeader } from "../../components/shell/page-header";
-import { health, keys, runnerBase, type ApiKeyView } from "../../lib/api";
+import { health, isDemoMode, keys, runnerBase, type ApiKeyView } from "../../lib/api";
 import { SettingsClient } from "./settings-client";
 
 export default async function SettingsPage() {
+  const demoMode = isDemoMode();
   let healthy = false;
   let initialKeys: ApiKeyView[] = [];
-  try {
-    const res = await health();
-    healthy = res.status === "ok";
-    if (healthy) {
-      initialKeys = await keys().catch(() => []);
+  if (!demoMode) {
+    try {
+      const res = await health();
+      healthy = res.status === "ok";
+      if (healthy) {
+        initialKeys = await keys().catch(() => []);
+      }
+    } catch {
+      healthy = false;
     }
-  } catch {
-    healthy = false;
   }
   return (
     <>
@@ -24,6 +27,7 @@ export default async function SettingsPage() {
         runnerUrl={runnerBase()}
         runnerHealthy={healthy}
         initialKeys={initialKeys}
+        demoMode={demoMode}
       />
     </>
   );

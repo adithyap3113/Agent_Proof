@@ -78,6 +78,18 @@ Running `scripts/seed.py` or the CLI against the included `fixed` and `weak` dem
 
 See [docs/DEMO.md](docs/DEMO.md) and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the full walkthrough.
 
+## Live demo (read-only)
+
+You can run the dashboard in read-only demo mode (`DEMO_MODE=1`) with no backend runner or API keys. It serves recorded results from [dashboard/demo-data/snapshot.json](dashboard/demo-data/snapshot.json) (exported from the two scripted, deterministic demo agents) and disables all write actions server-side and in the UI.
+
+### Deploy the demo
+
+To host the read-only demo on Vercel:
+1. Import `https://github.com/adithyap3113/Agent_Proof` into Vercel.
+2. Set **Root Directory** to `dashboard`.
+3. Add a single environment variable: `DEMO_MODE=1` (no `RUNNER_URL`, no `RUNNER_API_KEY`, no other variables).
+4. Deploy (`dashboard/vercel.json` configures `framework: nextjs`, `npm ci`, and `npm run build`).
+
 ## MCP Setup
 
 For stdio clients:

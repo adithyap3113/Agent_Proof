@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "../components/shell/app-shell";
 import { ThemeProvider } from "../components/shell/theme-provider";
 import { ToastProvider, TooltipProvider } from "../components/ui";
+import { isDemoMode } from "../lib/api";
 import "./style.css";
 
 const inter = Inter({
@@ -42,7 +43,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <TooltipProvider>
             <ToastProvider>
-              <AppShell>{children}</AppShell>
+              <AppShell demoMode={isDemoMode()}>{children}</AppShell>
             </ToastProvider>
           </TooltipProvider>
         </ThemeProvider>

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authHeaders, runnerBase } from "../../../lib/api";
+import { authHeaders, DEMO_DISABLED_TOOLTIP, isDemoMode, runnerBase } from "../../../lib/api";
 
 export async function GET() {
+  if (isDemoMode()) {
+    return NextResponse.json([]);
+  }
   try {
     const res = await fetch(`${runnerBase()}/keys`, {
       cache: "no-store",
@@ -18,6 +21,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (isDemoMode()) {
+    return NextResponse.json({ error: DEMO_DISABLED_TOOLTIP }, { status: 403 });
+  }
   try {
     const body = await req.json();
     const res = await fetch(`${runnerBase()}/keys`, {

@@ -95,7 +95,13 @@ function SidebarNav({
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  demoMode = false,
+}: {
+  children: React.ReactNode;
+  demoMode?: boolean;
+}) {
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
   const [collapsed, setCollapsed] = React.useState(false);
@@ -247,16 +253,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Moon className="h-4 w-4" aria-hidden="true" />
               )}
             </Button>
-            <Link
-              href="/#start-eval"
-              data-ui="true"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-solid)] px-3 text-xs font-medium text-[var(--accent-fg)] no-underline hover:bg-[var(--accent-hover)] transition-colors duration-[var(--duration-fast)]"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>New run</span>
-            </Link>
+            {demoMode ? (
+              <Button
+                size="sm"
+                disabled
+                title="Disabled in the read-only demo"
+                className="h-8 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New run</span>
+              </Button>
+            ) : (
+              <Link
+                href="/#start-eval"
+                data-ui="true"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-solid)] px-3 text-xs font-medium text-[var(--accent-fg)] no-underline hover:bg-[var(--accent-hover)] transition-colors duration-[var(--duration-fast)]"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>New run</span>
+              </Link>
+            )}
           </div>
         </header>
+
+        {demoMode && (
+          <div
+            role="note"
+            className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2 text-xs text-[var(--fg-secondary)] md:px-8"
+          >
+            Read-only demo. These are recorded results from two scripted demo agents, not live evaluations. Source:{" "}
+            <a
+              href="https://github.com/adithyap3113/Agent_Proof"
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-[var(--accent-text)] underline"
+            >
+              github.com/adithyap3113/Agent_Proof
+            </a>
+          </div>
+        )}
 
         <main
           id="main"

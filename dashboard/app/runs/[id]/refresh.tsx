@@ -19,7 +19,13 @@ interface LiveCase {
   latency_ms: number;
 }
 
-export function Refresh({ runId }: { runId: number }) {
+export function Refresh({
+  runId,
+  demoMode = false,
+}: {
+  runId: number;
+  demoMode?: boolean;
+}) {
   const router = useRouter();
   const [completed, setCompleted] = React.useState(0);
   const [total, setTotal] = React.useState(0);
@@ -77,7 +83,8 @@ export function Refresh({ runId }: { runId: number }) {
         <Button
           variant="danger"
           size="sm"
-          disabled={cancelling}
+          disabled={demoMode || cancelling}
+          title={demoMode ? "Disabled in the read-only demo" : undefined}
           onClick={onCancel}
         >
           <Square className="h-3.5 w-3.5" aria-hidden="true" />

@@ -7,7 +7,7 @@ import {
   CardContent,
   EmptyState,
 } from "../../components/ui";
-import { suites } from "../../lib/api";
+import { isDemoMode, suites } from "../../lib/api";
 import { YamlEditorClient as YamlEditor } from "./yaml-editor-client";
 
 const STARTER_YAML = `name: custom-check
@@ -99,7 +99,7 @@ export default async function SuitesPage() {
         />
       )}
 
-      <YamlEditor initialYaml={STARTER_YAML} title="Create or update suite" />
+      <YamlEditor initialYaml={STARTER_YAML} title="Create or update suite" demoMode={isDemoMode()} />
     </div>
   );
 }
