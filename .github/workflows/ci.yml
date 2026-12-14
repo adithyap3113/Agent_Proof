@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: python -m pip install -e 'runner[dev]' pip-audit
+      - run: python -m pip install --upgrade pip setuptools && python -m pip install -e 'runner[dev]' pip-audit
       - run: ruff check runner && pytest runner -q && alembic upgrade head && alembic check && pip-audit
   mcp-server:
     runs-on: ubuntu-latest
