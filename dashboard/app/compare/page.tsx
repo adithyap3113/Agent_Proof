@@ -91,3 +91,5 @@ export default async function Compare({
     </div>
   );
 }
+
+// to test it
